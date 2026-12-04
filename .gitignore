@@ -1,0 +1,22 @@
+# Ambiente virtual e cache Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Testes e builds
+.pytest_cache/
+build/
+dist/
+
+# Banco local e arquivos gerados (ajuste se quiser versionar um banco de exemplo)
+database/*.db
+database/*.sqlite*
+exports/*
+reports/*
+
+# Arquivos do sistema / editores
+.vscode/
+.idea/
+*.log
