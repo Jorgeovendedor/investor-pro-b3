@@ -1,21 +1,22 @@
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-DATABASE_DIR = BASE_DIR / "database"
-BACKUP_DIR = DATABASE_DIR / "backups"
-EXPORTS_DIR = BASE_DIR / "exports"
-
+DATA_DIR = BASE_DIR / "data"
+DATABASE_DIR = DATA_DIR / "db"
+BACKUP_DIR = DATA_DIR / "backups"
 DB_PATH = DATABASE_DIR / "investor_pro_b3.db"
 
-APP_TITLE = "INVESTOR PRO B3"
-APP_VERSION = "1.0.0-mvp"
-
 GRAHAM_WEIGHTS_V1 = {
-    "saude_financeira": 25,
-    "valuation": 30,
-    "rentabilidade": 15,
-    "historico_lucros_proventos": 15,
-    "tendencia_tecnica": 15,
+    "saude_financeira": 25.0,
+    "valuation": 25.0,
+    "rentabilidade": 20.0,
+    "historico_lucros_proventos": 20.0,
+    "tendencia_tecnica": 10.0,
 }
 
-BARSI_DY_TARGETS = [0.06, 0.08, 0.10, 0.12, 0.15]
+BARSI_WEIGHTS_V1 = {
+    "consistencia_proventos": 30.0,
+    "dividend_yield": 25.0,
+    "sustentabilidade_payout": 25.0,
+    "margem_preco_teto": 20.0,
+}
