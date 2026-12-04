@@ -3,12 +3,14 @@ from pathlib import Path
 from config import DB_PATH, DATABASE_DIR, BACKUP_DIR
 import unicodedata
 
-def get_connection(db_path: Path = DB_PATH) -> sqlite3.Connection:
-    DATABASE_DIR.mkdir(parents=True, exist_ok=True)
-    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path)
+RAIZ_PROJETO = Path(__file__).resolve().parent.parent
+CAMINHO_DB_PADRAO = RAIZ_PROJETO / "data" / "db" / "investor_pro_b3.db"
+
+def get_connection(db_path: str | Path | None = None) -> sqlite3.Connection:
+    destino = Path(db_path) if db_path else CAMINHO_DB_PADRAO
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(destino))
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
 
