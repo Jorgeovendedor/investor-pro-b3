@@ -2,8 +2,11 @@ import customtkinter as ctk
 
 from core.database import get_connection, init_db
 from interface.views.analysis_view import AnalysisView
+from interface.views.assets_view import AssetsView
 from interface.views.import_view import ImportView
 from interface.views.portfolio_view import PortfolioView
+
+
 
 
 class InvestorProApp(ctk.CTk):
@@ -54,13 +57,8 @@ class InvestorProApp(ctk.CTk):
         self.container.grid_columnconfigure(0, weight=1)
         self.container.grid_rowconfigure(0, weight=1)
 
-        # Mantenha aqui os widgets da tela de Cadastro e Busca da Fase 1
-        self.frame_cadastro = ctk.CTkFrame(self.container)
+        self.frame_cadastro = AssetsView(self.container, conn=self.conn)
         self.frame_cadastro.grid(row=0, column=0, sticky="nsew")
-        ctk.CTkLabel(
-            self.frame_cadastro,
-            text="Módulo de Cadastro e Busca de Ativos (mantenha aqui o conteúdo atual da Fase 1).",
-        ).pack(padx=20, pady=20)
 
         self.frame_analise = AnalysisView(self.container, conn=self.conn)
         self.frame_analise.grid(row=0, column=0, sticky="nsew")
@@ -82,6 +80,7 @@ class InvestorProApp(ctk.CTk):
             self.frame_carteira.atualizar_posicoes()
             self.frame_carteira.tkraise()
         else:
+            self.frame_cadastro.atualizar_lista()
             self.frame_cadastro.tkraise()
 
     def destroy(self):
