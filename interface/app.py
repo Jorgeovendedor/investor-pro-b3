@@ -1,75 +1,72 @@
 import customtkinter as ctk
-from config import APP_TITLE
-from interface.views.assets_view import AssetsView
+
+from core.database import get_connection, init_db
+from interface.views.analysis_view import AnalysisView
 
 
 class InvestorProApp(ctk.CTk):
-    def __init__(self) -> None:
+    def __init__(self):
         super().__init__()
-        ctk.set_appearance_mode("dark")
-        ctk.set_default_color_theme("blue")
+        self.title("INVESTOR PRO B3")
+        self.geometry("1120x740")
 
-        self.title(APP_TITLE)
-        self.geometry("1220x760")
+        self.conn = get_connection()
+        init_db(self.conn)
 
-        self.grid_columnconfigure(1, weight=1)
-        self.grid_rowconfigure(0, weight=1)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(1, weight=1)
 
-        self.sidebar = ctk.CTkFrame(self, width=220, corner_radius=0)
-        self.sidebar.grid(row=0, column=0, sticky="nsew")
-        self.sidebar.grid_rowconfigure(10, weight=1)
+        # Barra superior de navegação entre telas
+        nav = ctk.CTkFrame(self)
+        nav.grid(row=0, column=0, padx=16, pady=(12, 6), sticky="ew")
 
-        self.content = ctk.CTkFrame(self, corner_radius=10)
-        self.content.grid(row=0, column=1, sticky="nsew", padx=12, pady=12)
-
-        self._build_sidebar()
-        self.show_section("Ativos B3")
-
-    def _build_sidebar(self) -> None:
-        title = ctk.CTkLabel(
-            self.sidebar,
-            text=APP_TITLE,
-            font=ctk.CTkFont(size=18, weight="bold"),
+        self.btn_cadastro = ctk.CTkButton(
+            nav,
+            text="Cadastro e Busca",
+            command=lambda: self._mostrar_tela("cadastro"),
         )
-        title.grid(row=0, column=0, padx=16, pady=(20, 12))
+        self.btn_cadastro.pack(side="left", padx=(10, 8), pady=8)
 
-        sections = [
-            "Painel",
-            "Ativos B3",
-            "Análise de Investimentos",
-            "Análise Técnica",
-            "Carteira",
-            "Opções",
-            "Relatórios",
-            "Configurações",
-        ]
-        for idx, name in enumerate(sections, start=1):
-            btn = ctk.CTkButton(
-                self.sidebar,
-                text=name,
-                anchor="w",
-                command=lambda s=name: self.show_section(s),
-            )
-            btn.grid(row=idx, column=0, padx=14, pady=5, sticky="ew")
-
-    def show_section(self, section_name: str) -> None:
-        for widget in self.content.winfo_children():
-            widget.destroy()
-
-        if section_name == "Ativos B3":
-            view = AssetsView(self.content)
-            view.pack(fill="both", expand=True)
-            return
-
-        header = ctk.CTkLabel(
-            self.content,
-            text=section_name,
-            font=ctk.CTkFont(size=22, weight="bold"),
+        self.btn_analise = ctk.CTkButton(
+            nav,
+            text="Análise (Graham + Barsi)",
+            command=lambda: self._mostrar_tela("analise"),
         )
-        header.pack(anchor="w", padx=20, pady=(20, 10))
+        self.btn_analise.pack(side="left", padx=8, pady=8)
 
-        info = ctk.CTkLabel(
-            self.content,
-            text="Módulo inicializado. Conecte os serviços de dados e análise desta tela.",
-        )
-        info.pack(anchor="w", padx=20, pady=6)
+        # Container principal onde as telas ficam empilhadas
+        self.container = ctk.CTkFrame(self)
+        self.container.grid(row=1, column=0, padx=16, pady=(6, 16), sticky="nsew")
+        self.container.grid_columnconfigure(0, weight=1)
+        self.container.grid_rowconfigure(0, weight=1)
+
+        # Tela 1: Cadastro e Busca de Ativos (cole aqui os seus widgets atuais da Fase 1)
+        self.frame_cadastro = ctk.CTkFrame(self.container)
+        self.frame_cadastro.grid(row=0, column=0, sticky="nsew")
+        ctk.CTkLabel(
+            self.frame_cadastro,
+            text="Módulo de Cadastro e Busca de Ativos (cole aqui o conteúdo atual do seu app.py).",
+        ).pack(padx=20, pady=20)
+
+        # Tela 2: Análise de Investimentos (Graham + Barsi)
+        self.frame_analise = AnalysisView(self.container, conn=self.conn)
+        self.frame_analise.grid(row=0, column=0, sticky="nsew")
+
+        self._mostrar_tela("cadastro")
+
+    def _mostrar_tela(self, nome: str) -> None:
+        if nome == "analise":
+            self.frame_analise.tkraise()
+        else:
+            self.frame_cadastro.tkraise()
+
+    def destroy(self):
+        try:
+            self.conn.close()
+        finally:
+            super().destroy()
+
+
+if __name__ == "__main__":
+    app = InvestorProApp()
+    app.mainloop()
