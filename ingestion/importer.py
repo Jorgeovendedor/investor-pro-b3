@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import sqlite3
 from typing import Any
+from core.database import salvar_ativo_com_log
 
 from core.data_repository import (
     registrar_cotacao,
@@ -241,6 +242,20 @@ def importar_dados_yfinance(
             resumo.ignorados += 1
             continue
 
+        ativo_existe = conn.execute(
+            "SELECT 1 FROM ativos WHERE ticker = ?",
+            (ticker,),
+        ).fetchone()
+        if ativo_existe is None:
+            salvar_ativo_com_log(
+                conn,
+                ticker=ticker,
+                nome=ticker,
+                tipo="Acao",
+                setor=None,
+            )
+
+        
         try:
             tk_obj = yf_module.Ticker(yf_symbol)
             hist = tk_obj.history(period=periodo)
