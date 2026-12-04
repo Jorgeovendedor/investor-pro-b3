@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 import sqlite3
 from tkinter import filedialog
 import customtkinter as ctk
+from tkinter import filedialog
+from portfolio.summary import exportar_resumo_carteira_csv, montar_resumo_carteira
 
 from core.portfolio_repository import (
     calcular_posicoes,
@@ -128,25 +130,47 @@ class PortfolioView(ctk.CTkFrame):
         self.txt_posicoes.insert("1.0", conteudo)
 
     def atualizar_posicoes(self, mensagem_extra: str | None = None) -> None:
-        posicoes = calcular_posicoes(self.conn)
+        linhas_resumo = montar_resumo_carteira(self.conn)
         linhas: list[str] = []
         if mensagem_extra:
             linhas.append(mensagem_extra)
             linhas.append("")
 
-        linhas.append("POSIÇÕES CONSOLIDADAS DA CARTEIRA:")
-        if not posicoes:
+        linhas.append("POSIÇÕES CONSOLIDADAS E ANÁLISE:")
+        if not linhas_resumo:
             linhas.append("- Nenhuma movimentação registrada até o momento.")
         else:
-            for ticker, pos in posicoes.items():
+            for item in linhas_resumo:
+                margem_txt = (
+                    f"{item.margem_graham * 100:.1f}%"
+                    if item.margem_graham is not None
+                    else "N/D (ausente)"
+                )
                 linhas.append(
-                    f"- {ticker}: Qtd={pos.quantidade:g} | "
-                    f"PM={_fmt_moeda(pos.preco_medio)} | "
-                    f"Custo Total={_fmt_moeda(pos.custo_total)} | "
-                    f"Resultado Realizado={_fmt_moeda(pos.resultado_realizado)}"
+                    f"- {item.ticker}: Qtd={item.quantidade:g} | "
+                    f"PM={_fmt_moeda(item.preco_medio)} | "
+                    f"Últ.={_fmt_moeda(item.ultimo_preco)} | "
+                    f"Valor Atual={_fmt_moeda(item.valor_atual)} | "
+                    f"Lucro Aberto={_fmt_moeda(item.lucro_nao_realizado)} | "
+                    f"Realizado={_fmt_moeda(item.resultado_realizado)} | "
+                    f"Teto Barsi={_fmt_moeda(item.preco_teto_barsi)} | "
+                    f"Margem Graham={margem_txt}"
                 )
 
         self._set_texto("\n".join(linhas))
+
+
+    def _on_exportar_resumo(self) -> None:
+        destino = filedialog.asksaveasfilename(
+            title="Exportar resumo da carteira",
+            defaultextension=".csv",
+            initialfile="resumo_carteira_b3.csv",
+            filetypes=[("Arquivos CSV", "*.csv"), ("Todos os arquivos", "*.*")],
+        )
+        if not destino:
+            return
+        caminho = exportar_resumo_carteira_csv(self.conn, destino)
+        self.atualizar_posicoes(f"Resumo exportado em: {caminho}")
 
     def _on_salvar_movimentacao(self) -> None:
         ticker = self.entry_ticker.get().strip().upper()
