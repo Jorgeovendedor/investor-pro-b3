@@ -249,9 +249,9 @@ def importar_dados_yfinance(
         if ativo_existe is None:
             salvar_ativo_com_log(
                 conn,
-                ticker=ticker,
-                nome=ticker,
-                tipo="Acao",
+                ticker,
+                ticker,
+                "Acao",
                 setor=None,
             )
 

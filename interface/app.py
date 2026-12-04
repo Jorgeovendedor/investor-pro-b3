@@ -3,13 +3,14 @@ import customtkinter as ctk
 from core.database import get_connection, init_db
 from interface.views.analysis_view import AnalysisView
 from interface.views.import_view import ImportView
+from interface.views.portfolio_view import PortfolioView
 
 
 class InvestorProApp(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("INVESTOR PRO B3")
-        self.geometry("1120x740")
+        self.geometry("1160x760")
 
         self.conn = get_connection()
         init_db(self.conn)
@@ -41,6 +42,13 @@ class InvestorProApp(ctk.CTk):
         )
         self.btn_importacao.pack(side="left", padx=8, pady=8)
 
+        self.btn_carteira = ctk.CTkButton(
+            nav,
+            text="Carteira e Posições",
+            command=lambda: self._mostrar_tela("carteira"),
+        )
+        self.btn_carteira.pack(side="left", padx=8, pady=8)
+
         self.container = ctk.CTkFrame(self)
         self.container.grid(row=1, column=0, padx=16, pady=(6, 16), sticky="nsew")
         self.container.grid_columnconfigure(0, weight=1)
@@ -60,6 +68,9 @@ class InvestorProApp(ctk.CTk):
         self.frame_importacao = ImportView(self.container, conn=self.conn)
         self.frame_importacao.grid(row=0, column=0, sticky="nsew")
 
+        self.frame_carteira = PortfolioView(self.container, conn=self.conn)
+        self.frame_carteira.grid(row=0, column=0, sticky="nsew")
+
         self._mostrar_tela("cadastro")
 
     def _mostrar_tela(self, nome: str) -> None:
@@ -67,6 +78,9 @@ class InvestorProApp(ctk.CTk):
             self.frame_analise.tkraise()
         elif nome == "importacao":
             self.frame_importacao.tkraise()
+        elif nome == "carteira":
+            self.frame_carteira.atualizar_posicoes()
+            self.frame_carteira.tkraise()
         else:
             self.frame_cadastro.tkraise()
 
