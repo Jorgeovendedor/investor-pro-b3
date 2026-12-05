@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 import sqlite3
 import threading
 import webbrowser
@@ -10,11 +11,14 @@ from ingestion.importer import importar_dados_yfinance
 
 
 class AssetsView(ctk.CTkFrame):
-    """Tela de cadastro, busca e listagem de ativos da B3."""
-
-    def __init__(self, master, conn: sqlite3.Connection, **kwargs):
+    def __init__(self, master, conn, caminho_db: Path | str | None = None, **kwargs):
         super().__init__(master, **kwargs)
         self.conn = conn
+        self.caminho_db = (
+            Path(caminho_db)
+            if caminho_db is not None
+            else Path(__file__).resolve().parents[2] / "data" / "db" / "investor_pro_b3.db"
+        )
         self._ultimo_link_ri: str | None = None
 
         self.grid_columnconfigure(0, weight=1)
@@ -116,6 +120,18 @@ class AssetsView(ctk.CTkFrame):
         self.txt_ativos.grid(row=2, column=0, padx=16, pady=(8, 16), sticky="nsew")
 
         self.atualizar_lista()
+
+    def _abrir_conexao_thread(self) -> sqlite3.Connection:
+        try:
+            return db_mod.get_connection(self.caminho_db)
+        except TypeError:
+            conn = sqlite3.connect(
+                str(self.caminho_db),
+                timeout=30.0,
+                check_same_thread=False,
+            )
+            conn.row_factory = sqlite3.Row
+            return conn
 
     def _set_texto(self, texto: str) -> None:
         self.txt_ativos.delete("1.0", "end")
@@ -265,7 +281,7 @@ class AssetsView(ctk.CTkFrame):
         self.atualizar_lista(f"Buscando {ticker_limpo} ({periodo}) via yfinance...")
 
         def _worker() -> None:
-            thread_conn = db_mod.get_connection()
+            thread_conn = self._abrir_conexao_thread()
             try:
                 resumo = importar_dados_yfinance(thread_conn, [ticker_limpo], periodo=periodo)
                 self.after(0, lambda r=resumo: self._concluir_busca_yf(ticker_limpo, r))
@@ -305,7 +321,7 @@ class AssetsView(ctk.CTkFrame):
         )
 
         def _worker() -> None:
-            thread_conn = db_mod.get_connection()
+            thread_conn = self._abrir_conexao_thread()
             try:
                 if hasattr(db_mod, "salvar_ativo_com_log"):
                     try:

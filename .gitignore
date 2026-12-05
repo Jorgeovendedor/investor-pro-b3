@@ -1,22 +1,25 @@
-# Ambiente virtual e cache Python
+﻿# Ambientes virtuais e caches Python
 .venv/
+venv/
 __pycache__/
 *.py[cod]
 *$py.class
-*.egg-info/
-
-# Testes e builds
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Arquivos de build / distribuição
 build/
 dist/
+*.egg-info/
 
-# Banco local e arquivos gerados (ajuste se quiser versionar um banco de exemplo)
-database/*.db
-database/*.sqlite*
-exports/*
-reports/*
+# Dados locais, bancos SQLite e logs (ajuste se quiser versionar algum exemplo)
+*.db
+*.sqlite
+*.sqlite3
+*.log
 
 # Arquivos do sistema / editores
-.vscode/
-.idea/
-*.log
+.DS_Store
+Thumbs.db
+.vscode/settings.json

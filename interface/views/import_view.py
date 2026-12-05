@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from pathlib import Path
 import sqlite3
+import threading
 from tkinter import filedialog
 import customtkinter as ctk
 
+from core.database import get_connection
 from ingestion.importer import (
     ImportSummary,
     importar_cotacoes_csv,
@@ -16,9 +19,20 @@ from ingestion.importer import (
 class ImportView(ctk.CTkFrame):
     """Tela de importação de dados via CSV e yfinance com resumo e rastreabilidade."""
 
-    def __init__(self, master, conn: sqlite3.Connection, **kwargs):
+    def __init__(
+        self,
+        master,
+        conn: sqlite3.Connection,
+        caminho_db: Path | str | None = None,
+        **kwargs,
+    ):
         super().__init__(master, **kwargs)
         self.conn = conn
+        self.caminho_db = (
+            Path(caminho_db)
+            if caminho_db is not None
+            else Path(__file__).resolve().parents[2] / "data" / "db" / "investor_pro_b3.db"
+        )
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(2, weight=1)
@@ -104,6 +118,18 @@ class ImportView(ctk.CTkFrame):
         self.txt_resultado.grid(row=2, column=0, padx=16, pady=(8, 16), sticky="nsew")
         self._set_resultado("Pronto para importar dados via CSV ou yfinance.")
 
+    def _abrir_conexao_thread(self) -> sqlite3.Connection:
+        try:
+            return get_connection(self.caminho_db)
+        except TypeError:
+            conn = sqlite3.connect(
+                str(self.caminho_db),
+                timeout=30.0,
+                check_same_thread=False,
+            )
+            conn.row_factory = sqlite3.Row
+            return conn
+
     def _set_resultado(self, texto: str) -> None:
         self.txt_resultado.delete("1.0", "end")
         self.txt_resultado.insert("1.0", texto)
@@ -157,5 +183,33 @@ class ImportView(ctk.CTkFrame):
             return
 
         periodo = self.combo_periodo.get().strip() or "1mo"
-        resumo = importar_dados_yfinance(self.conn, tickers, periodo=periodo)
-        self._exibir_resumo(resumo)
+        self.btn_importar_yf.configure(state="disabled", text="Buscando...")
+        self._set_resultado(f"Buscando {', '.join(tickers)} ({periodo}) via yfinance...")
+
+        def _worker() -> None:
+            thread_conn = self._abrir_conexao_thread()
+            try:
+                resumo = importar_dados_yfinance(thread_conn, tickers, periodo=periodo)
+                self.after(0, lambda r=resumo: self._finalizar_yf(resumo=r))
+            except Exception as exc:
+                msg_erro = str(exc)
+                self.after(0, lambda e=msg_erro: self._finalizar_yf(erro=e))
+            finally:
+                try:
+                    thread_conn.close()
+                except Exception:
+                    pass
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _finalizar_yf(
+        self,
+        resumo: ImportSummary | None = None,
+        erro: str | None = None,
+    ) -> None:
+        self.btn_importar_yf.configure(state="normal", text="Buscar yfinance")
+        if erro is not None:
+            self._set_resultado(f"Falha ao buscar via yfinance: {erro}")
+            return
+        if resumo is not None:
+            self._exibir_resumo(resumo)
